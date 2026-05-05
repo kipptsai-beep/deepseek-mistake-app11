@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<title>學生試卷 - 智慧錯題本 | 練習平台</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#f4f6fa;font-family:-apple-system,'Noto Sans TC',sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100vh;max-width:480px;margin:0 auto;background:#f4f6fa;position:relative}
+
+/* status bar */
+.sb{background:#fff;padding:env(safe-area-inset-top,10px) 16px 6px;display:flex;justify-content:space-between;font-size:12px;color:#333;font-weight:500;min-height:30px}
+.pg{display:none;flex-direction:column;flex:1;overflow:hidden}
+.pg.on{display:flex}
+.hdr{background:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #f0f0f0}
+.hdr h2{font-size:17px;font-weight:600;color:#111;flex:1}
+.back{font-size:22px;color:#333;cursor:pointer;padding:2px 4px;line-height:1}
+.sc{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;display:flex;flex-direction:column;gap:12px}
+.hero{background:linear-gradient(135deg,#4a90e2,#2c6fcd);padding:28px 20px 32px;text-align:center}
+.hero h1{font-size:28px;font-weight:700;color:#fff;letter-spacing:2px}
+.hero p{font-size:13px;color:rgba(255,255,255,.8);margin-top:6px}
+.hero-grade{display:inline-block;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:13px;padding:5px 14px;border-radius:20px;margin-top:10px;cursor:pointer}
+.card{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.card-title{font-size:13px;font-weight:600;color:#888;margin-bottom:10px}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat-box{background:#fff;border-radius:12px;padding:12px 8px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.stat-box .n{font-size:22px;font-weight:700;color:#4a90e2}
+.stat-box .l{font-size:11px;color:#999;margin-top:2px}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.func-btn{background:#fff;border-radius:13px;padding:16px 8px;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.06);transition:transform .15s}
+.func-btn:active{transform:scale(.96)}
+.func-btn .ic{font-size:28px}
+.func-btn span{font-size:12px;font-weight:500;color:#333}
+.func-btn small{font-size:10px;color:#999}
+.subj-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.subj-ico{background:#fff;border-radius:13px;padding:16px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.06);transition:transform .15s}
+.subj-ico:active{transform:scale(.96)}
+.subj-ico .si{font-size:30px}
+.subj-ico span{font-size:13px;font-weight:500;color:#333}
+.subj-ico small{font-size:11px;color:#999}
+.nav{background:#fff;border-top:1px solid #eee;display:flex;padding:8px 0 max(10px,env(safe-area-inset-bottom,10px))}
+.ni{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px}
+.ni .ic{font-size:22px}
+.ni span{font-size:10px;color:#aaa}
+.ni.on span{color:#4a90e2}
+.btn-blue{background:#4a90e2;border:none;color:#fff;padding:12px;border-radius:12px;font-size:15px;font-weight:600;width:100%;cursor:pointer;transition:transform .15s}
+.btn-blue:active{transform:scale(.98)}
+.btn-ghost{background:#fff;border:1.5px solid #4a90e2;color:#4a90e2;padding:12px;border-radius:12px;font-size:15px;font-weight:500;width:100%;cursor:pointer}
+.btn-sm-blue{font-size:12px;padding:6px 14px;border-radius:8px;border:1.5px solid #4a90e2;background:transparent;color:#4a90e2;cursor:pointer}
+
+/* wrong book & filter */
+.fbar{background:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;border-bottom:1px solid #f0f0f0;overflow-x:auto}
+.fdrop{display:flex;align-items:center;gap:4px;font-size:13px;color:#333;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000;display:none;align-items:flex-end}
+.overlay.on{display:flex}
+.sheet{background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:480px;margin:0 auto;padding:20px 16px max(20px,env(safe-area-inset-bottom,20px));max-height:85vh;overflow-y:auto}
+.sheet-title{font-size:18px;font-weight:700;margin-bottom:12px}
+.chip-wrap{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{padding:7px 16px;border-radius:30px;font-size:14px;border:1px solid #ddd;background:#f8f8f8;cursor:pointer}
+.chip.on{background:#4a90e2;border-color:#4a90e2;color:#fff}
+.wq-card{background:#fff;border-radius:13px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:10px}
+.wq-top{display:flex;justify-content:space-between;margin-bottom:6px}
+.tag{font-size:11px;padding:2px 9px;border-radius:20px;background:#f0f0f0}
+.t-math{background:#fff3cd;color:#7a5c00}
+.star{font-size:20px;cursor:pointer}
+.wq-q{font-weight:500;margin:8px 0}
+.wq-ans{font-size:13px;color:#555}
+.empty{text-align:center;padding:40px 20px;color:#aaa}
+
+/* 真實拍照預覽 */
+.camera-preview{position:relative;background:#000;border-radius:24px;overflow:hidden;margin-bottom:16px}
+#video-preview{width:100%;height:240px;object-fit:cover;background:#111}
+.cam-control{display:flex;gap:12px;margin-top:8px}
+.cam-control button{flex:1;background:#222;border:none;color:white;padding:12px;border-radius:40px;font-weight:bold}
+.manual-input-area{background:#f9f9f9;border-radius:20px;padding:16px;margin-top:12px}
+.manual-input-area textarea{width:100%;border:1px solid #ddd;border-radius:12px;padding:12px;font-size:14px;margin:8px 0}
+/* 外部題庫卡片 */
+.ext-link-card{background:linear-gradient(135deg,#eef2ff,#ffffff);border-radius:16px;padding:14px;margin-top:10px;border:1px solid #e0e7ff}
+.ext-link-card h4{font-size:14px;color:#1e3a8a;margin-bottom:4px}
+.ext-link-card p{font-size:12px;color:#666}
+.link-btn{display:inline-block;margin-top:8px;background:#4a90e2;color:white;padding:6px 16px;border-radius:40px;font-size:12px;text-decoration:none}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="sb"><span id="clock">9:41</span><span>📶 🔋</span></div>
+
+<!-- 首頁 -->
+<div class="pg on" id="pg-home">
+  <div class="hero">
+    <h1>學生試卷</h1>
+    <p>智能練習・每日進步</p>
+    <div class="hero-grade" onclick="openGradePicker()" id="grade-label">請選擇年級 ▾</div>
+  </div>
+  <div class="sc">
+    <div class="stat-row">
+      <div class="stat-box"><div class="n" id="stat-total">0</div><div class="l">錯題總數</div></div>
+      <div class="stat-box"><div class="n" id="stat-correct">—</div><div class="l">正確率</div></div>
+      <div class="stat-box"><div class="n" id="stat-days">0</div><div class="l">連續天數</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">快速練習</div>
+      <div class="grid2">
+        <div class="func-btn" onclick="openExternalQuiz()"><span class="ic">📝</span><span>隨機出題</span><small>依年級出題</small></div>
+        <div class="func-btn" onclick="show('pg-wrongbook')"><span class="ic">📖</span><span>錯題本</span><small>複習強化</small></div>
+        <div class="func-btn" onclick="show('pg-subjects')"><span class="ic">📚</span><span>依科目</span><small>選擇科目</small></div>
+        <div class="func-btn" onclick="showExternalSources()"><span class="ic">🌐</span><span>線上題庫</span><small>國高中大學</small></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">錯題本・科目總覽</div>
+      <div class="subj-grid" id="home-subj-grid"></div>
+    </div>
+  </div>
+  <div class="nav">
+    <div class="ni on" onclick="navTo(this,'pg-home')"><span class="ic">🏠</span><span>首頁</span></div>
+    <div class="ni" onclick="navTo(this,'pg-wrongbook')"><span class="ic">📖</span><span>錯題本</span></div>
+    <div class="ni" onclick="navTo(this,'pg-subjects')"><span class="ic">📚</span><span>科目</span></div>
+    <div class="ni" onclick="showExternalSources()"><span class="ic">🌍</span><span>題庫</span></div>
+  </div>
+</div>
+
+<!-- 科目頁 -->
+<div class="pg" id="pg-subjects">
+  <div class="hdr"><span class="back" onclick="back('pg-home')">←</span><h2>問題集 & 題庫入口</h2></div>
+  <div class="sc">
+    <div class="cd-banner" style="background:linear-gradient(145deg,#4a90e2,#2c6fcd);color:white;border-radius:20px;padding:16px">
+      <div><h4 style="color:white">🔗 前往外部題庫</h4><p style="font-size:12px">根據年級智能推薦練習平台</p></div>
+      <button class="btn-sm-blue" style="background:white;color:#2c6fcd" onclick="openBestLink()">立即前往 →</button>
+    </div>
+    <div class="card"><div class="card-title">📌 精選學科練習入口</div>
+      <div class="subj-grid" id="subj-page-grid"></div>
+    </div>
+    <!-- 顯示周摘要簡易 -->
+    <div class="card"><div class="card-title">📅 本週錯題摘要</div><div id="week-summary">尚未有錯題紀錄</div></div>
+  </div>
+</div>
+
+<!-- 錯題本頁 -->
+<div class="pg" id="pg-wrongbook">
+  <div class="hdr"><span class="back" onclick="back('pg-home')">←</span><h2>錯題本</h2></div>
+  <div class="fbar">
+    <div class="fdrop" onclick="openSheet('sheet-subj')">📚 科目 ▽</div>
+    <div class="fdrop" onclick="openSheet('sheet-filter')">🔍 進階篩選</div>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:12px" id="wq-list-container"></div>
+  <div style="padding:12px;background:#fff;border-top:1px solid #eee;display:flex;gap:8px">
+    <button class="btn-blue" style="flex:2" onclick="show('pg-camera')">📷 新增錯題</button>
+    <button class="btn-ghost" style="flex:1" onclick="manualAddWrong()">✏️ 手動輸入</button>
+  </div>
+</div>
+
+<!-- 拍照/手動新增頁 (真實相機+相簿+手動) -->
+<div class="pg" id="pg-camera">
+  <div class="hdr"><span class="back" onclick="back('pg-wrongbook')">←</span><h2>新增錯題</h2></div>
+  <div class="sc">
+    <div class="camera-preview">
+      <video id="video-preview" autoplay playsinline muted></video>
+    </div>
+    <div class="cam-control">
+      <button onclick="startCamera()">📷 開啟相機</button>
+      <button onclick="capturePhoto()">📸 拍照</button>
+      <button onclick="selectFromGallery()">🖼 相簿</button>
+    </div>
+    <div class="manual-input-area">
+      <div style="font-weight:bold;margin-bottom:4px">✍️ 手動輸入錯題</div>
+      <textarea id="manual-question" rows="2" placeholder="請輸入題目內容..."></textarea>
+      <input type="text" id="manual-answer" placeholder="正確答案" style="width:100%;padding:10px;border-radius:12px;border:1px solid #ccc;margin:6px 0" />
+      <select id="manual-subj" style="width:100%;padding:10px;border-radius:12px;margin-bottom:8px"></select>
+      <button class="btn-blue" onclick="saveManualWrong()">儲存錯題</button>
+    </div>
+    <p class="empty" style="font-size:12px;margin-top:10px">💡 提示：拍照後辨識會自動產生範例錯題（模擬AI），您可再手動編輯。</p>
+  </div>
+</div>
+
+<!-- 簡易結果頁 (保留原有風格) -->
+<div class="pg" id="pg-result"><div class="sc"><div class="res-center"><div class="res-score" id="res-msg">已加入錯題本 ✅</div><button class="btn-blue" onclick="back('pg-home')">返回首頁</button></div></div></div>
+
+<!-- 外層 Sheet -->
+<div class="overlay" id="sheet-subj" onclick="closeSheet('sheet-subj')"><div class="sheet" onclick.stop><div class="sheet-title">選擇科目篩選</div><div id="subj-chips-fast" class="chip-wrap"></div><button class="btn-blue" onclick="closeSheet('sheet-subj')">關閉</button></div></div>
+<div class="overlay" id="sheet-filter" onclick="closeSheet('sheet-filter')"><div class="sheet" onclick.stop><div class="sheet-title">篩選 (熟練度/日期)</div><div id="filter-panel" class="chip-wrap"><div class="chip" data-f="all" onclick="setFilter('all')">全部</div><div class="chip" data-f="today" onclick="setFilter('today')">今日</div><div class="chip" data-f="week" onclick="setFilter('week')">本週</div></div><button class="btn-blue" onclick="closeSheet('sheet-filter');renderWrongList()">套用</button></div></div>
+</div>
+
+<script>
+// ---------- 全域資料 ----------
+let curGrade = null; // { school, level, bankKey }
+let wrongItems = [];  // 錯題物件 { id, subj, question, answer, date, wrongCount, mastered }
+let currentFilter = "all";
+
+const SUBJECTS = [
+  {k:'math', name:'數學', ic:'📐'},{k:'eng', name:'英語', ic:'📗'},{k:'phy', name:'物理', ic:'⚗️'},
+  {k:'chem', name:'化學', ic:'🧪'},{k:'lang', name:'語文', ic:'✒️'},{k:'bio', name:'生物', ic:'🧬'},
+  {k:'geo', name:'地理', ic:'🌍'},{k:'hist', name:'歷史', ic:'🏛'},{k:'other',name:'其他', ic:'📦'}
+];
+
+// 年級對應題庫連結 (外部資源)
+const GRADE_LINKS = {
+  elementary: 'https://www.tcool.cc/',
+  junior: 'https://www.tcool.cc/',
+  high: 'https://www.twstudy.com/dm/learn/high_test.html',
+  university: 'https://www.lib.ncnu.edu.tw/index.php/tw/2012-01-20-04-10-49/2012-03-01-01-32-29/195-2012-04-19-02-23-34.html'
+};
+
+// 載入本地儲存
+function loadData() {
+  const saved = localStorage.getItem('wrongItems_v2');
+  if(saved) wrongItems = JSON.parse(saved);
+  else {
+    // 示範錯題
+    wrongItems = [
+      { id: Date.now()+1, subj:'math', question:'32 + 45 = ?', answer:'77', date:new Date().toISOString().slice(0,10), wrongCount:1, mastered:0 },
+      { id: Date.now()+2, subj:'eng', question:'Which word means "happy"?', answer:'Joyful', date:new Date().toISOString().slice(0,10), wrongCount:2, mastered:0 }
+    ];
+  }
+  updateStats();
+  renderWrongList();
+  renderSubjectGrids();
+}
+function saveData() { localStorage.setItem('wrongItems_v2', JSON.stringify(wrongItems)); updateStats(); renderWrongList(); renderSubjectGrids(); }
+
+function updateStats() {
+  document.getElementById('stat-total').innerText = wrongItems.length;
+  let totalWrong = wrongItems.reduce((a,b)=>a+b.wrongCount,0);
+  document.getElementById('stat-correct').innerText = wrongItems.length ? Math.round((wrongItems.length/totalWrong||1)*100)+'%' : '—';
+  document.getElementById('stat-days').innerText = Math.min(wrongItems.length, 7);
+}
+function renderSubjectGrids() {
+  let counts = {};
+  SUBJECTS.forEach(s=> counts[s.k]=wrongItems.filter(w=>w.subj===s.k).length);
+  const gridHome = document.getElementById('home-subj-grid');
+  const gridSubj = document.getElementById('subj-page-grid');
+  if(gridHome) gridHome.innerHTML = SUBJECTS.map(s=>`<div class="subj-ico" onclick="filterBySubject('${s.k}')"><span class="si">${s.ic}</span><span>${s.name}</span><small>${counts[s.k]} 題</small></div>`).join('');
+  if(gridSubj) gridSubj.innerHTML = SUBJECTS.map(s=>`<div class="subj-ico" onclick="filterBySubject('${s.k}')"><span class="si">${s.ic}</span><span>${s.name}</span><small>${counts[s.k]} 錯題</small></div>`).join('');
+  // 週摘要
+  const weekDiv = document.getElementById('week-summary');
+  let weekCount = wrongItems.filter(w => new Date(w.date) > new Date(Date.now()-7*86400000)).length;
+  if(weekDiv) weekDiv.innerHTML = weekCount ? `✨ 本週新增 ${weekCount} 題錯題，加油！` : '本週沒有新錯題，點擊下方新增 ✏️';
+}
+function filterBySubject(subj) { 
+  currentFilter = subj;
+  renderWrongList(); 
+  show('pg-wrongbook');
+}
+function setFilter(type){ currentFilter = type; closeSheet('sheet-filter'); renderWrongList(); }
+function renderWrongList() {
+  let filtered = wrongItems.filter(w => {
+    if(currentFilter !== 'all' && currentFilter !== 'today' && currentFilter !== 'week') return w.subj === currentFilter;
+    if(currentFilter === 'today') return w.date === new Date().toISOString().slice(0,10);
+    if(currentFilter === 'week') return new Date(w.date) > new Date(Date.now()-7*86400000);
+    return true;
+  });
+  const container = document.getElementById('wq-list-container');
+  if(!filtered.length){ container.innerHTML = `<div class="empty">📭 暫時沒有錯題<br><button class="btn-blue" style="margin-top:12px" onclick="show('pg-camera')">＋新增錯題</button></div>`; return; }
+  container.innerHTML = filtered.map(w => `<div class="wq-card">
+    <div class="wq-top"><span class="tag t-math">${SUBJECTS.find(s=>s.k===w.subj)?.name||w.subj}</span><span class="star" onclick="deleteWrong(${w.id})">🗑️</span></div>
+    <div class="wq-q">📌 ${w.question}</div>
+    <div class="wq-ans">✅ 解答：${w.answer}</div>
+    <div style="font-size:11px;color:#aaa;margin-top:6px">📅 ${w.date}  🔁 錯 ${w.wrongCount} 次</div>
+  </div>`).join('');
+}
+function deleteWrong(id){ wrongItems = wrongItems.filter(w=>w.id!==id); saveData(); renderWrongList(); }
+function addWrongItem(subj, question, answer){
+  wrongItems.unshift({ id:Date.now(), subj, question, answer, date:new Date().toISOString().slice(0,10), wrongCount:1, mastered:0 });
+  saveData();
+  show('pg-wrongbook');
+}
+// 手動輸入
+function manualAddWrong(){ show('pg-camera'); }
+function saveManualWrong(){
+  let q = document.getElementById('manual-question').value.trim();
+  let a = document.getElementById('manual-answer').value.trim();
+  let subj = document.getElementById('manual-subj').value;
+  if(!q || !a){ alert('請填寫題目與答案'); return; }
+  addWrongItem(subj, q, a);
+  document.getElementById('manual-question').value='';
+  document.getElementById('manual-answer').value='';
+}
+// 真實相機 + 相簿
+let stream = null;
+function startCamera(){
+  if(stream) stopTracks();
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+    .then(s => { stream = s; document.getElementById('video-preview').srcObject = s; })
+    .catch(()=>alert('無法開啟相機，請允許權限或使用手動輸入'));
+}
+function stopTracks(){ if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null; }
+function capturePhoto(){
+  let video = document.getElementById('video-preview');
+  if(!video.srcObject) { alert('請先點擊「開啟相機」'); return; }
+  let canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  let ctx = canvas.getContext('2d');
+  ctx.drawImage(video,0,0,canvas.width,canvas.height);
+  let dataUrl = canvas.toDataURL('image/jpeg');
+  // 模擬OCR 將照片當作新錯題 (demo)
+  let fakeQuestion = "拍攝題目: " + new Date().toLocaleTimeString() + " (請手動編輯)";
+  let fakeAnswer = "請手動填寫正確答案";
+  let subj = "math";
+  addWrongItem(subj, fakeQuestion, fakeAnswer);
+  alert('✅ 拍攝完成，已新增一筆錯題樣板，您可手動編輯詳細內容');
+  stopTracks();
+  show('pg-wrongbook');
+}
+function selectFromGallery(){
+  let input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.onchange = e => {
+    let file = e.target.files[0];
+    if(file){
+      let reader = new FileReader();
+      reader.onload = function(ev){
+        let fakeQ = "相簿題目 (請編輯)";
+        let fakeA = "請填寫解答";
+        addWrongItem("math", fakeQ, fakeA);
+        alert('已新增錯題，請至錯題本編輯正確題目與答案');
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+  input.click();
+}
+// 外部題庫整合 (根據年級)
+function openExternalQuiz(){
+  if(!curGrade){ alert('請先在首頁選擇年級'); return; }
+  let url = '';
+  if(curGrade.school === '小學') url = GRADE_LINKS.elementary;
+  else if(curGrade.school === '國中') url = GRADE_LINKS.junior;
+  else if(curGrade.school === '高中') url = GRADE_LINKS.high;
+  else url = GRADE_LINKS.university;
+  window.open(url, '_blank');
+}
+function openBestLink(){
+  if(!curGrade) { alert('請選擇年級'); openGradePicker(); return; }
+  openExternalQuiz();
+}
+function showExternalSources(){
+  let msg = '📚 推薦題庫來源：\n國中小 → tcool.cc\n高中 → twstudy.com 考古題\n大學 → 暨南大學考古題區\n將為您開啟對應年級連結';
+  if(confirm(msg + '\n確定前往？')) openExternalQuiz();
+}
+// 年級選擇系統
+const GRADE_KEYS = [
+  {school:'小學',levels:['一年級','二年級','三年級','四年級','五年級','六年級'],bank:'elem'},
+  {school:'國中',levels:['一年級','二年級','三年級'],bank:'jhs'},
+  {school:'高中',levels:['一年級','二年級','三年級'],bank:'hs'},
+  {school:'大學',levels:['一年級','二年級','三年級','四年級'],bank:'uni'}
+];
+function openGradePicker() {
+  const el = document.getElementById('grade-picker-content');
+  if(!el){
+    let sheet = document.createElement('div'); sheet.id='sheet-grade'; sheet.className='overlay'; sheet.innerHTML=`<div class="sheet"><div class="sheet-title">選擇年級</div><div id="grade-picker-content"></div><button class="btn-blue" onclick="confirmGrade()">確認</button></div>`;
+    document.body.appendChild(sheet);
+  }
+  document.getElementById('grade-picker-content').innerHTML = GRADE_KEYS.map(g=>`<div><div style="font-weight:700;margin:8px 0 4px">${g.school}</div><div class="chip-wrap">${g.levels.map(lv=>`<div class="chip" onclick="tempSelectGrade('${g.school}','${lv}','${g.bank}')">${lv}</div>`).join('')}</div></div>`).join('');
+  openSheet('sheet-grade');
+}
+let tempGradeObj = null;
+function tempSelectGrade(school,level,bank){ tempGradeObj = {school,level,bank,gradeLabel:school+level}; document.querySelectorAll('#sheet-grade .chip').forEach(c=>c.classList.remove('on')); event.target.classList.add('on'); }
+function confirmGrade(){
+  if(tempGradeObj){ curGrade = tempGradeObj; document.getElementById('grade-label').innerHTML = curGrade.gradeLabel + ' ▾'; }
+  closeSheet('sheet-grade');
+  saveGradeToLocal();
+}
+function saveGradeToLocal(){ if(curGrade) localStorage.setItem('userGrade',JSON.stringify(curGrade)); }
+function loadGrade(){
+  let saved = localStorage.getItem('userGrade');
+  if(saved){ curGrade = JSON.parse(saved); document.getElementById('grade-label').innerHTML = curGrade.gradeLabel + ' ▾'; }
+}
+// 輔助函式
+function show(id){ document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on')); document.getElementById(id).classList.add('on'); if(id==='pg-camera') setTimeout(()=>{ startCamera(); },300); if(id==='pg-wrongbook') renderWrongList(); }
+function back(id){ show(id); }
+function navTo(el,id){ document.querySelectorAll('.ni').forEach(n=>n.classList.remove('on')); el.classList.add('on'); show(id); }
+function openSheet(id){ document.getElementById(id).classList.add('on'); }
+function closeSheet(id){ document.getElementById(id).classList.remove('on'); if(id==='sheet-grade') tempGradeObj=null; }
+function initSelectors(){
+  let subjSel = document.getElementById('manual-subj');
+  if(subjSel) subjSel.innerHTML = SUBJECTS.map(s=>`<option value="${s.k}">${s.name}</option>`).join('');
+  let fastChips = document.getElementById('subj-chips-fast');
+  if(fastChips) fastChips.innerHTML = SUBJECTS.map(s=>`<div class="chip" onclick="filterBySubject('${s.k}');closeSheet('sheet-subj')">${s.name}</div>`).join('');
+}
+// 定時器與時鐘
+function updateClock(){ let d=new Date(); document.getElementById('clock')&&(document.getElementById('clock').innerText=d.toLocaleTimeString().slice(0,5)); }
+setInterval(updateClock,1000); updateClock();
+loadData();
+loadGrade();
+initSelectors();
+renderSubjectGrids();
+window.goQuiz = openExternalQuiz; // 相容
+</script>
+
+<!-- 等級選擇器 DOM 補充 -->
+<div class="overlay" id="sheet-grade" onclick="closeSheet('sheet-grade')"><div class="sheet" onclick.stop><div class="sheet-title">📖 選擇年級</div><div id="grade-picker-content" style="max-height:60vh;overflow-y:auto"></div><div style="display:flex;gap:8px;margin-top:16px"><button class="btn-blue" onclick="confirmGrade()">確認</button><button class="btn-ghost" onclick="closeSheet('sheet-grade')">取消</button></div></div></div>
+</body>
+</html>
